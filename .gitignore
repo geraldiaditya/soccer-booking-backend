@@ -21,4 +21,6 @@ tmp/
 
 # Project-specific exclusions
 issues/
+review/
+
 
