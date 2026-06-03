@@ -1,0 +1,24 @@
+# Binaries
+bin/
+soccer-booking-backend
+
+# Env
+.env
+.env.local
+
+# IDEs
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Temp/Logs
+tmp/
+*.log
+
+# Project-specific exclusions
+issues/
+
