@@ -58,6 +58,8 @@ type Kafka struct {
 	MaxProcessingTimeInMs int
 	BackoffTimeInMs       int
 	GroupID               string
+	Topic                 string
+	Topics                []string
 	TopicOrderCreated     string
 	TopicPaymentCallback  string
 }
@@ -136,6 +138,9 @@ func LoadConfig() error {
 	Config.Kafka.GroupID = getEnv("KAFKA_GROUP_ID", "soccer-booking-group")
 	Config.Kafka.TopicOrderCreated = getEnv("KAFKA_TOPIC_ORDER_CREATED", "order-service-created")
 	Config.Kafka.TopicPaymentCallback = getEnv("KAFKA_TOPIC_PAYMENT_CALLBACK", "payment-service-callback")
+	Config.Kafka.Topic = Config.Kafka.TopicPaymentCallback
+	kafkaTopics := getEnv("KAFKA_TOPICS", Config.Kafka.TopicPaymentCallback)
+	Config.Kafka.Topics = splitAndTrim(kafkaTopics)
 
 	// Midtrans
 	Config.Midtrans.ServerKey = getEnv("MIDTRANS_SERVER_KEY", "")
@@ -184,6 +189,18 @@ func getEnv(key, defaultVal string) string {
 		return val
 	}
 	return defaultVal
+}
+
+func splitAndTrim(value string) []string {
+	parts := strings.Split(value, ",")
+	result := make([]string, 0, len(parts))
+	for _, part := range parts {
+		part = strings.TrimSpace(part)
+		if part != "" {
+			result = append(result, part)
+		}
+	}
+	return result
 }
 
 func getEnvAsInt(key string, defaultVal int) int {
