@@ -1,0 +1,943 @@
+basePath: /api
+definitions:
+  dto.FieldScheduleRequest:
+    properties:
+      date:
+        type: string
+      fieldId:
+        type: string
+      timeIDs:
+        items:
+          type: string
+        type: array
+    required:
+    - date
+    - fieldId
+    - timeIDs
+    type: object
+  dto.GenerateFieldScheduleForOneMonthRequest:
+    properties:
+      fieldId:
+        type: string
+    required:
+    - fieldId
+    type: object
+  dto.LoginRequest:
+    properties:
+      password:
+        type: string
+      username:
+        type: string
+    required:
+    - password
+    - username
+    type: object
+  dto.OrderRequest:
+    properties:
+      fieldScheduleIDs:
+        items:
+          type: string
+        minItems: 1
+        type: array
+    required:
+    - fieldScheduleIDs
+    type: object
+  dto.RegisterRequest:
+    properties:
+      confirmPassword:
+        type: string
+      email:
+        type: string
+      name:
+        type: string
+      password:
+        type: string
+      phoneNumber:
+        type: string
+      roleID:
+        type: integer
+      username:
+        type: string
+    required:
+    - confirmPassword
+    - email
+    - name
+    - password
+    - phoneNumber
+    - username
+    type: object
+  dto.TimeRequest:
+    properties:
+      endTime:
+        type: string
+      startTime:
+        type: string
+    required:
+    - endTime
+    - startTime
+    type: object
+  dto.UpdateFieldScheduleRequest:
+    properties:
+      date:
+        type: string
+      timeID:
+        type: string
+    required:
+    - date
+    - timeID
+    type: object
+  dto.UpdateRequest:
+    properties:
+      confirmPassword:
+        type: string
+      email:
+        type: string
+      name:
+        type: string
+      password:
+        type: string
+      phoneNumber:
+        type: string
+      roleID:
+        type: integer
+      username:
+        type: string
+    required:
+    - email
+    - name
+    - phoneNumber
+    - username
+    type: object
+  dto.UserResponse:
+    properties:
+      email:
+        type: string
+      name:
+        type: string
+      phoneNumber:
+        type: string
+      role:
+        type: string
+      username:
+        type: string
+      uuid:
+        type: string
+    type: object
+  response.Response:
+    properties:
+      data: {}
+      message:
+        type: string
+      requestId:
+        type: string
+      status:
+        type: string
+      token:
+        type: string
+    type: object
+  soccer-booking-backend_internal_field_domain_dto.UpdateStatusFieldScheduleRequest:
+    properties:
+      fieldScheduleIDs:
+        items:
+          type: string
+        type: array
+    required:
+    - fieldScheduleIDs
+    type: object
+info:
+  contact: {}
+  description: Monolith API for the soccer booking backend
+  title: Soccer Booking Backend API
+  version: "1.0"
+paths:
+  /auth/{uuid}:
+    get:
+      parameters:
+      - description: User UUID
+        in: path
+        name: uuid
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.UserResponse'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Response'
+      security:
+      - BearerAuth: []
+      summary: Get user by UUID
+      tags:
+      - auth
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: User UUID
+        in: path
+        name: uuid
+        required: true
+        type: string
+      - description: Update data
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.UserResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Response'
+      security:
+      - BearerAuth: []
+      summary: Update user profile
+      tags:
+      - auth
+  /auth/login:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Login credentials
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.UserResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: User login
+      tags:
+      - auth
+  /auth/register:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Registration data
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.RegisterRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.UserResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Response'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: Register a new user
+      tags:
+      - auth
+  /auth/user:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.UserResponse'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Response'
+      security:
+      - BearerAuth: []
+      summary: Get currently logged-in user
+      tags:
+      - auth
+  /field-schedules:
+    get:
+      consumes:
+      - application/json
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        required: true
+        type: integer
+      - default: 10
+        description: Limit per page
+        in: query
+        name: limit
+        required: true
+        type: integer
+      - description: Sort column
+        in: query
+        name: sortColumn
+        type: string
+      - description: Sort order
+        enum:
+        - asc
+        - desc
+        in: query
+        name: sortOrder
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: Get all field schedules with pagination
+      tags:
+      - FieldSchedule
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Schedule Request
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.FieldScheduleRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: Create a field schedule
+      tags:
+      - FieldSchedule
+  /field-schedules/{uuid}:
+    delete:
+      consumes:
+      - application/json
+      parameters:
+      - description: Schedule UUID
+        in: path
+        name: uuid
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: Delete a field schedule
+      tags:
+      - FieldSchedule
+    get:
+      consumes:
+      - application/json
+      parameters:
+      - description: Schedule UUID
+        in: path
+        name: uuid
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: Get field schedule by UUID
+      tags:
+      - FieldSchedule
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Schedule UUID
+        in: path
+        name: uuid
+        required: true
+        type: string
+      - description: Update Request
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateFieldScheduleRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: Update a field schedule
+      tags:
+      - FieldSchedule
+  /field-schedules/field/{uuid}:
+    get:
+      consumes:
+      - application/json
+      parameters:
+      - description: Field UUID
+        in: path
+        name: uuid
+        required: true
+        type: string
+      - description: Date (YYYY-MM-DD)
+        in: query
+        name: date
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: Get field schedules by field ID and date
+      tags:
+      - FieldSchedule
+  /field-schedules/generate:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Generate Request
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.GenerateFieldScheduleForOneMonthRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: Generate schedules for one month
+      tags:
+      - FieldSchedule
+  /field-schedules/status:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Status Update Request
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/soccer-booking-backend_internal_field_domain_dto.UpdateStatusFieldScheduleRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: Update schedule status
+      tags:
+      - FieldSchedule
+  /fields:
+    get:
+      consumes:
+      - application/json
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        required: true
+        type: integer
+      - default: 10
+        description: Limit per page
+        in: query
+        name: limit
+        required: true
+        type: integer
+      - description: Sort column
+        in: query
+        name: sortColumn
+        type: string
+      - description: Sort order
+        enum:
+        - asc
+        - desc
+        in: query
+        name: sortOrder
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: Get all fields with pagination
+      tags:
+      - Field
+    post:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: Field Name
+        in: formData
+        name: name
+        required: true
+        type: string
+      - description: Field Code
+        in: formData
+        name: code
+        required: true
+        type: string
+      - description: Price Per Hour
+        in: formData
+        name: pricePerHour
+        required: true
+        type: integer
+      - description: Field Images
+        in: formData
+        name: images
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/response.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: Create a new field
+      tags:
+      - Field
+  /fields/{uuid}:
+    delete:
+      consumes:
+      - application/json
+      parameters:
+      - description: Field UUID
+        in: path
+        name: uuid
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: Delete a field
+      tags:
+      - Field
+    get:
+      consumes:
+      - application/json
+      parameters:
+      - description: Field UUID
+        in: path
+        name: uuid
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: Get field by UUID
+      tags:
+      - Field
+    put:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: Field UUID
+        in: path
+        name: uuid
+        required: true
+        type: string
+      - description: Field Name
+        in: formData
+        name: name
+        required: true
+        type: string
+      - description: Field Code
+        in: formData
+        name: code
+        required: true
+        type: string
+      - description: Price Per Hour
+        in: formData
+        name: pricePerHour
+        required: true
+        type: integer
+      - description: Field Images
+        in: formData
+        name: images
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: Update a field
+      tags:
+      - Field
+  /fields/all:
+    get:
+      consumes:
+      - application/json
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: Get all fields without pagination
+      tags:
+      - Field
+  /order:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a paginated list of all orders with optional sorting
+      parameters:
+      - description: Page number
+        in: query
+        name: page
+        required: true
+        type: integer
+      - description: Page limit
+        in: query
+        name: limit
+        required: true
+        type: integer
+      - description: Sort column
+        in: query
+        name: sortColumn
+        type: string
+      - description: Sort order
+        in: query
+        name: sortOrder
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: Get all orders with pagination
+      tags:
+      - orders
+    post:
+      consumes:
+      - application/json
+      description: Create a new booking order for soccer field schedules
+      parameters:
+      - description: Order details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.OrderRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Response'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/response.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: Create a new order
+      tags:
+      - orders
+  /order/{uuid}:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve order details by UUID
+      parameters:
+      - description: Order UUID
+        in: path
+        name: uuid
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: Get order by UUID
+      tags:
+      - orders
+  /order/user:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a list of orders for the currently authenticated user
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: Get orders by user ID
+      tags:
+      - orders
+  /times:
+    get:
+      consumes:
+      - application/json
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: Get all time slots
+      tags:
+      - Time
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Time Request
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.TimeRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/response.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: Create a time slot
+      tags:
+      - Time
+  /times/{uuid}:
+    get:
+      consumes:
+      - application/json
+      parameters:
+      - description: Time UUID
+        in: path
+        name: uuid
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: Get time slot by UUID
+      tags:
+      - Time
+securityDefinitions:
+  BearerAuth:
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
