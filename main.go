@@ -1,3 +1,10 @@
+// @title Soccer Booking Backend API
+// @version 1.0
+// @description Monolith API for the soccer booking backend
+// @BasePath /api
+// @securityDefinitions.apikey BearerAuth
+// @in header
+// @name Authorization
 package main
 
 import (
@@ -50,6 +57,10 @@ import (
 	userservice "soccer-booking-backend/internal/user/service/user"
 	"soccer-booking-backend/pkg/database"
 	"soccer-booking-backend/pkg/response"
+
+	swaggerFiles "github.com/swaggo/files"
+	ginSwagger "github.com/swaggo/gin-swagger"
+	docs "soccer-booking-backend/docs"
 )
 
 func main() {
@@ -197,6 +208,7 @@ func run() (err error) {
 	orderControllerRegistry := ordercontrollers.NewControllerRegistry(orderServiceRegistry)
 
 	router := gin.New()
+	docs.SwaggerInfo.BasePath = "/api"
 	router.Use(
 		sharedmiddlewares.RequestLogger(),
 		sharedmiddlewares.HandlePanic(),
@@ -206,6 +218,7 @@ func run() (err error) {
 		sharedmiddlewares.RateLimiter(tollbooth.NewLimiter(config.Config.RateLimiterMaxRequest, nil)),
 	)
 	registerHealthRoutes(router, db)
+	router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
 	api := router.Group("/api")
 	userMiddleware := userMiddlewareAdapter{svc: userServiceRegistry.GetUser()}
