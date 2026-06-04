@@ -231,9 +231,8 @@ func run() (err error) {
 	if err != nil {
 		return fmt.Errorf("init kafka consumer runner: %w", err)
 	}
-	consumerGroup := orderkafkaconfig.NewConsumerGroup()
 	orderKafkaRegistry := orderkafka.NewKafkaRegistry(orderServiceRegistry)
-	orderKafkaConsumer := orderkafkaconfig.NewKafkaConsumer(consumerGroup, orderKafkaRegistry)
+	orderKafkaConsumer := orderkafkaconfig.NewKafkaConsumer(consumerRunner.Handler(), orderKafkaRegistry)
 	orderKafkaConsumer.Register()
 	consumerCtx, consumerCancel = context.WithCancel(context.Background())
 

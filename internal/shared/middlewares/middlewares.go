@@ -321,10 +321,16 @@ func CORS() gin.HandlerFunc {
 		origin := c.GetHeader("Origin")
 
 		allowed := false
+		wildcard := false
 		if len(allowedOrigins) == 0 || config.Config.AppEnv == "local" {
 			allowed = true
 		} else {
 			for _, o := range allowedOrigins {
+				if o == "*" {
+					allowed = true
+					wildcard = true
+					break
+				}
 				if o == origin {
 					allowed = true
 					break
@@ -334,7 +340,7 @@ func CORS() gin.HandlerFunc {
 
 		if allowed && origin != "" {
 			c.Header("Access-Control-Allow-Origin", origin)
-		} else if len(allowedOrigins) == 0 {
+		} else if len(allowedOrigins) == 0 || wildcard {
 			c.Header("Access-Control-Allow-Origin", "*")
 		}
 
