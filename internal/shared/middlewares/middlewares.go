@@ -291,6 +291,30 @@ func CheckRole(roles []string, userService IUserService) gin.HandlerFunc {
 	}
 }
 
+// AuthorizeOwnerOrAdmin ensures the authenticated user can access only their own
+// resource (matched by the :uuid path parameter) unless they are an admin.
+func AuthorizeOwnerOrAdmin() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		userLogin, ok := c.Request.Context().Value(constants.UserLogin).(*common.UserResponse)
+		if !ok || userLogin == nil {
+			responseUnauthorized(c, common.ErrUnauthorized.Error())
+			return
+		}
+		paramUUID := c.Param("uuid")
+		isOwner := userLogin.UUID.String() == paramUUID
+		isAdmin := strings.EqualFold(userLogin.Role, constants.Admin)
+		if !isOwner && !isAdmin {
+			c.JSON(http.StatusForbidden, response.Response{
+				Status:  constants.Error,
+				Message: common.ErrForbidden.Error(),
+			})
+			c.Abort()
+			return
+		}
+		c.Next()
+	}
+}
+
 func CORS() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		allowedOrigins := config.Config.AllowedOrigins

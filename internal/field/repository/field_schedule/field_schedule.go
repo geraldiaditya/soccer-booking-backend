@@ -1,0 +1,221 @@
+package repositories
+
+import (
+	"context"
+	"errors"
+	"gorm.io/gorm"
+	"soccer-booking-backend/internal/field/domain/dto"
+	"soccer-booking-backend/internal/field/domain/models"
+	"soccer-booking-backend/internal/shared/common"
+	"soccer-booking-backend/internal/shared/constants"
+	"strings"
+)
+
+const defaultFieldScheduleSort = "created_at desc"
+
+var allowedFieldScheduleSortColumns = map[string]struct{}{
+	"created_at": {},
+	"date":       {},
+	"status":     {},
+}
+
+type IFieldScheduleRepository interface {
+	FindAllWithPagination(context.Context, *dto.FieldScheduleRequestParam) ([]models.FieldSchedule, int64, error)
+	FindAllByFieldIdAndDate(context.Context, int, string) ([]models.FieldSchedule, error)
+	ExistsByFieldIDDateRangeAndTimeIDs(context.Context, int, string, string, []uint) (bool, error)
+	FindByUUID(context.Context, string) (*models.FieldSchedule, error)
+	FindByDateAndTimeId(context.Context, string, int, int) (*models.FieldSchedule, error)
+	Create(context.Context, []models.FieldSchedule) error
+	Update(context.Context, string, *models.FieldSchedule) (*models.FieldSchedule, error)
+	UpdateStatus(context.Context, constants.FieldScheduleStatus, string) error
+	Delete(context.Context, string) error
+}
+
+func NewFieldScheduleRepository(db *gorm.DB) IFieldScheduleRepository {
+	return &FieldScheduleRepository{db: db}
+}
+
+type FieldScheduleRepository struct {
+	db *gorm.DB
+}
+
+func (f *FieldScheduleRepository) FindAllWithPagination(
+	ctx context.Context,
+	param *dto.FieldScheduleRequestParam,
+) ([]models.FieldSchedule, int64, error) {
+	var (
+		fieldSchedules []models.FieldSchedule
+		total          int64
+	)
+
+	err := f.db.
+		WithContext(ctx).
+		Preload("Field").
+		Preload("Time").
+		Scopes(applyFieldSchedulePagination(param)).
+		Find(&fieldSchedules).
+		Error
+	if err != nil {
+		return nil, 0, common.WrapError(common.ErrSQLError)
+	}
+	err = f.db.
+		WithContext(ctx).
+		Model(&models.FieldSchedule{}).
+		Count(&total).
+		Error
+	if err != nil {
+		return nil, 0, common.WrapError(common.ErrSQLError)
+	}
+	return fieldSchedules, total, nil
+}
+
+func (f *FieldScheduleRepository) FindAllByFieldIdAndDate(ctx context.Context, fieldId int, date string) ([]models.FieldSchedule, error) {
+	var fieldSchedules []models.FieldSchedule
+	err := f.db.
+		WithContext(ctx).
+		Preload("Field").
+		Preload("Time").
+		Where("field_id = ?", fieldId).
+		Where("date = ?", date).
+		Joins("LEFT JOIN times ON field_schedules.time_id = times.id").
+		Order("times.start_time asc").
+		Find(&fieldSchedules).
+		Error
+	if err != nil {
+		return nil, common.WrapError(common.ErrSQLError)
+	}
+	return fieldSchedules, nil
+}
+
+func (f *FieldScheduleRepository) ExistsByFieldIDDateRangeAndTimeIDs(
+	ctx context.Context,
+	fieldID int,
+	startDate string,
+	endDate string,
+	timeIDs []uint,
+) (bool, error) {
+	var count int64
+	err := f.db.
+		WithContext(ctx).
+		Model(&models.FieldSchedule{}).
+		Where("field_id = ?", fieldID).
+		Where("date BETWEEN ? AND ?", startDate, endDate).
+		Where("time_id IN ?", timeIDs).
+		Limit(1).
+		Count(&count).
+		Error
+	if err != nil {
+		return false, common.WrapError(common.ErrSQLError)
+	}
+	return count > 0, nil
+}
+
+func (f *FieldScheduleRepository) FindByUUID(ctx context.Context, uuid string) (*models.FieldSchedule, error) {
+	var fieldSchedule models.FieldSchedule
+	err := f.db.
+		WithContext(ctx).
+		Preload("Field").
+		Preload("Time").
+		Where("uuid = ?", uuid).
+		First(&fieldSchedule).
+		Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, common.WrapError(common.ErrFieldScheduleNotFound)
+		}
+		return nil, common.WrapError(common.ErrSQLError)
+	}
+	return &fieldSchedule, nil
+}
+func (f *FieldScheduleRepository) FindByDateAndTimeId(ctx context.Context, date string, timeId int, fieldId int) (*models.FieldSchedule, error) {
+	var fieldSchedule models.FieldSchedule
+	err := f.db.
+		WithContext(ctx).
+		Where("date = ?", date).
+		Where("time_id = ?", timeId).
+		Where("field_id = ?", fieldId).
+		First(&fieldSchedule).
+		Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, nil
+		}
+		return nil, common.WrapError(common.ErrSQLError)
+	}
+	return &fieldSchedule, nil
+}
+
+func (f *FieldScheduleRepository) Create(ctx context.Context, req []models.FieldSchedule) error {
+	err := f.db.WithContext(ctx).Create(&req).Error
+	if err != nil {
+		return common.WrapError(common.ErrSQLError)
+	}
+	return nil
+}
+
+func (f *FieldScheduleRepository) Update(ctx context.Context, uuid string, req *models.FieldSchedule) (*models.FieldSchedule, error) {
+	fieldSchedule, err := f.FindByUUID(ctx, uuid)
+	if err != nil {
+		return nil, err
+	}
+	fieldSchedule.Date = req.Date
+
+	err = f.db.WithContext(ctx).Save(&fieldSchedule).Error
+	if err != nil {
+		return nil, common.WrapError(common.ErrSQLError)
+	}
+	return fieldSchedule, nil
+}
+func (f *FieldScheduleRepository) UpdateStatus(ctx context.Context, status constants.FieldScheduleStatus, uuid string) error {
+	fieldSchedule, err := f.FindByUUID(ctx, uuid)
+	if err != nil {
+		return err
+	}
+	fieldSchedule.Status = status
+	err = f.db.WithContext(ctx).Save(&fieldSchedule).Error
+	if err != nil {
+		return common.WrapError(common.ErrSQLError)
+	}
+	return nil
+}
+
+func (f *FieldScheduleRepository) Delete(ctx context.Context, uuid string) error {
+	err := f.db.WithContext(ctx).Where("uuid = ?", uuid).Delete(&models.FieldSchedule{}).Error
+	if err != nil {
+		return common.WrapError(common.ErrSQLError)
+	}
+	return nil
+}
+
+func applyFieldSchedulePagination(param *dto.FieldScheduleRequestParam) func(*gorm.DB) *gorm.DB {
+	return func(db *gorm.DB) *gorm.DB {
+		limit, offset := fieldSchedulePagination(param)
+		return db.
+			Limit(limit).
+			Offset(offset).
+			Order(fieldScheduleSort(param))
+	}
+}
+
+func fieldSchedulePagination(param *dto.FieldScheduleRequestParam) (int, int) {
+	page := param.Page
+	if page < 1 {
+		page = 1
+	}
+	return param.Limit, (page - 1) * param.Limit
+}
+
+func fieldScheduleSort(param *dto.FieldScheduleRequestParam) string {
+	if param.SortColumn == nil || param.SortOrder == nil {
+		return defaultFieldScheduleSort
+	}
+	column := *param.SortColumn
+	if _, ok := allowedFieldScheduleSortColumns[column]; !ok {
+		return defaultFieldScheduleSort
+	}
+	order := "desc"
+	if strings.EqualFold(*param.SortOrder, "asc") {
+		order = "asc"
+	}
+	return column + " " + order
+}

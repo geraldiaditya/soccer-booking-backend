@@ -1,0 +1,163 @@
+package repositories
+
+import (
+	"context"
+	"errors"
+	"github.com/google/uuid"
+	"gorm.io/gorm"
+	"soccer-booking-backend/internal/field/domain/dto"
+	"soccer-booking-backend/internal/field/domain/models"
+	"soccer-booking-backend/internal/shared/common"
+	"strings"
+)
+
+const defaultFieldSort = "created_at desc"
+
+var allowedFieldSortColumns = map[string]struct{}{
+	"created_at":     {},
+	"name":           {},
+	"price_per_hour": {},
+}
+
+type FieldRepository struct {
+	db *gorm.DB
+}
+
+func (f *FieldRepository) FindAllWithPagination(
+	ctx context.Context,
+	param *dto.FieldRequestParam,
+) ([]models.Field, int64, error) {
+	var (
+		fields []models.Field
+		total  int64
+	)
+
+	err := f.db.
+		WithContext(ctx).
+		Scopes(applyFieldPagination(param)).
+		Find(&fields).
+		Error
+	if err != nil {
+		return nil, 0, common.WrapError(common.ErrSQLError)
+	}
+	err = f.db.
+		WithContext(ctx).
+		Model(&models.Field{}).
+		Count(&total).
+		Error
+	if err != nil {
+		return nil, 0, common.WrapError(common.ErrSQLError)
+	}
+	return fields, total, nil
+}
+
+func (f *FieldRepository) FindAllWithoutPagination(ctx context.Context) ([]models.Field, error) {
+	var fields []models.Field
+	err := f.db.
+		WithContext(ctx).
+		Find(&fields).
+		Error
+	if err != nil {
+		return nil, common.WrapError(common.ErrSQLError)
+	}
+	return fields, nil
+}
+
+func (f *FieldRepository) FindByUUID(ctx context.Context, uuid string) (*models.Field, error) {
+	var field models.Field
+	err := f.db.
+		WithContext(ctx).
+		Where("uuid = ?", uuid).
+		First(&field).
+		Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, common.WrapError(common.ErrFieldNotFound)
+		}
+		return nil, common.WrapError(common.ErrSQLError)
+	}
+	return &field, nil
+}
+
+func (f *FieldRepository) Create(ctx context.Context, req *models.Field) (*models.Field, error) {
+	field := models.Field{
+		UUID:         uuid.New(),
+		Code:         req.Code,
+		Name:         req.Name,
+		PricePerHour: req.PricePerHour,
+		Images:       req.Images,
+	}
+	err := f.db.WithContext(ctx).Create(&field).Error
+	if err != nil {
+		return nil, common.WrapError(common.ErrSQLError)
+	}
+	return &field, nil
+}
+
+func (f *FieldRepository) Update(ctx context.Context, uuid string, req *models.Field) (*models.Field, error) {
+	field := models.Field{
+		Code:         req.Code,
+		Name:         req.Name,
+		PricePerHour: req.PricePerHour,
+		Images:       req.Images,
+	}
+	err := f.db.WithContext(ctx).Where("uuid = ?", uuid).Updates(&field).Error
+	if err != nil {
+		return nil, common.WrapError(common.ErrSQLError)
+	}
+	return &field, nil
+}
+
+func (f *FieldRepository) Delete(ctx context.Context, uuid string) error {
+	err := f.db.WithContext(ctx).Where("uuid = ?", uuid).Delete(&models.Field{}).Error
+	if err != nil {
+		return common.WrapError(common.ErrSQLError)
+	}
+	return nil
+}
+
+type IFieldRepository interface {
+	FindAllWithPagination(context.Context, *dto.FieldRequestParam) ([]models.Field, int64, error)
+	FindAllWithoutPagination(context.Context) ([]models.Field, error)
+	FindByUUID(context.Context, string) (*models.Field, error)
+	Create(context.Context, *models.Field) (*models.Field, error)
+	Update(context.Context, string, *models.Field) (*models.Field, error)
+	Delete(context.Context, string) error
+}
+
+func NewFieldRepository(db *gorm.DB) IFieldRepository {
+	return &FieldRepository{db: db}
+}
+
+func applyFieldPagination(param *dto.FieldRequestParam) func(*gorm.DB) *gorm.DB {
+	return func(db *gorm.DB) *gorm.DB {
+		limit, offset := fieldPagination(param)
+		return db.
+			Limit(limit).
+			Offset(offset).
+			Order(fieldSort(param))
+	}
+}
+
+func fieldPagination(param *dto.FieldRequestParam) (int, int) {
+	page := param.Page
+	if page < 1 {
+		page = 1
+	}
+	return param.Limit, (page - 1) * param.Limit
+}
+
+func fieldSort(param *dto.FieldRequestParam) string {
+	if param.SortColumn == nil || param.SortOrder == nil {
+		return defaultFieldSort
+	}
+	column := *param.SortColumn
+	if _, ok := allowedFieldSortColumns[column]; !ok {
+		return defaultFieldSort
+	}
+	order := "desc"
+	if strings.EqualFold(*param.SortOrder, "asc") {
+		order = "asc"
+	}
+	return column + " " + order
+}
